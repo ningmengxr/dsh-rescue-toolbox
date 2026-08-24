@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DSH 插件应急工具箱</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+      background: #f0f2f5; color: #333; padding: 20px;
+      max-width: 900px; margin: 0 auto;
+    }
+    h1 { font-size: 22px; margin-bottom: 4px; }
+    .sub { color: #888; font-size: 13px; margin-bottom: 20px; }
+    .card {
+      background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .card h2 { font-size: 15px; margin-bottom: 10px; }
+    .profile-tag { font-size: 12px; color: #666; margin-bottom: 8px; }
+    .plugin {
+      border: 1px solid #eee; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px;
+      display: flex; align-items: flex-start; gap: 10px;
+    }
+    .plugin.disabled { opacity: 0.5; background: #fafafa; }
+    .plugin input[type=checkbox] { margin-top: 3px; }
+    .plugin .info { flex: 1; min-width: 0; }
+    .plugin .id { font-weight: bold; font-size: 14px; }
+    .plugin .name { font-size: 12px; color: #888; word-break: break-all; }
+    .plugin .issues { margin-top: 6px; }
+    .issue { font-size: 12px; padding: 3px 8px; border-radius: 4px; margin-bottom: 3px; display: block; }
+    .issue.error { background: #fdecea; color: #c62828; }
+    .issue.warn { background: #fff8e1; color: #f57f17; }
+    .badge {
+      display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; margin-left: 6px;
+    }
+    .badge.ok { background: #e8f5e9; color: #2e7d32; }
+    .badge.error { background: #fdecea; color: #c62828; }
+    .badge.warn { background: #fff8e1; color: #f57f17; }
+    .badge.disabled-badge { background: #eee; color: #666; }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    button {
+      border: none; border-radius: 8px; padding: 10px 18px; font-size: 14px; cursor: pointer;
+      font-family: inherit;
+    }
+    .btn-danger { background: #d32f2f; color: #fff; }
+    .btn-danger:hover { background: #b71c1c; }
+    .btn-primary { background: #1565c0; color: #fff; }
+    .btn-primary:hover { background: #0d47a1; }
+    .btn-secondary { background: #e0e0e0; color: #333; }
+    .btn-secondary:hover { background: #bdbdbd; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: #323232; color: #fff; padding: 12px 20px; border-radius: 8px;
+      font-size: 14px; display: none; z-index: 99; max-width: 90%;
+    }
+    .step-note {
+      background: #e3f2fd; border-radius: 8px; padding: 10px 12px; font-size: 13px;
+      margin-bottom: 12px; line-height: 1.6;
+    }
+    .step-note b { color: #1565c0; }
+    .loading { text-align: center; color: #888; padding: 30px; }
+    .empty { color: #888; font-size: 13px; padding: 10px 0; }
+    select { padding: 8px; border-radius: 6px; border: 1px solid #ccc; font-size: 13px; font-family: inherit; }
+  </style>
+</head>
+<body>
+  <h1>🛠️ DSH 插件应急工具箱</h1>
+  <div class="sub">DSH 启动崩溃时的急救工具 —— 独立运行，不影响 DSH 本身</div>
+
+  <div class="step-note">
+    <b>使用步骤：</b>① 选择要检查的配置文件（一般选 <b>web</b>）→ ② 在「检测到的插件」里看红色问题 → ③ 勾选要禁用的插件（或一键全禁）→ ④ 重启 DSH 验证。禁用错了可在「已禁用插件」里一键恢复。
+  </div>
+
+  <div class="card">
+    <h2>选择配置文件（Profile）</h2>
+    <select id="profileSelect" onchange="loadPlugins()"><option>加载中…</option></select>
+    <div class="btn-row">
+      <button class="btn-primary" onclick="loadPlugins()">刷新插件列表</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>① 检测到的插件（可诊断、可禁用）</h2>
+    <div id="activeList" class="loading">正在读取插件…</div>
+  </div>
+
+  <div class="card">
+    <h2>② 已禁用插件（可恢复）</h2>
+    <div id="disabledList" class="empty">暂无被本工具禁用的插件</div>
+  </div>
+
+  <div class="card">
+    <h2>③ 未生效插件（仅查看，不可操作）</h2>
+    <div id="inactiveList" class="empty">暂无未生效插件</div>
+  </div>
+
+  <div class="card">
+    <h2>禁用操作</h2>
+    <div class="btn-row">
+      <button id="btnDisable" class="btn-primary" onclick="disableSelected()">禁用勾选的插件</button>
+      <button id="btnDisableAll" class="btn-danger" onclick="disableAll()">一键禁用全部插件</button>
+      <button id="btnReload" class="btn-secondary" onclick="loadPlugins()">重新加载</button>
+    </div>
+    <div class="sub" style="margin-top:8px;">勾选范围是上方「① 检测到的插件」里的插件；禁用前会自动备份原配置（可在下方恢复）。</div>
+  </div>
+
+  <div class="card">
+    <h2>恢复备份</h2>
+    <div class="btn-row">
+      <select id="backupSelect"><option>加载中…</option></select>
+      <button class="btn-secondary" onclick="restoreBackup()">从备份恢复</button>
+    </div>
+    <div class="sub" style="margin-top:8px;">如果禁用后 DSH 正常了，也可以留着备份；如果想恢复插件，选备份点恢复。</div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+{
+  "name": "dsh-rescue-toolbox",
+  "version": "0.1.0",
+  "description": "DSH 插件应急工具箱：DSH 因插件 fail-loud 无法启动时的独立急救工具（诊断问题插件 + 禁用 + 备份恢复）",
+  "type": "module",
+  "main": "server.mjs",
+  "bin": {
+    "dsh-rescue-toolbox": "bin/dsh-rescue-toolbox.mjs"
+  },
+  "files": [
+    "server.mjs",
+    "web",
+    "bin",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "plugin",
+    "rescue",
+    "toolbox",
+    "emergency"
+  ],
+  "license": "MIT"
+}
